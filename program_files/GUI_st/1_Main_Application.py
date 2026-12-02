@@ -189,8 +189,8 @@ def main_input_sidebar() -> st.runtime.uploaded_file_manager.UploadedFile:
                                          "heuristic selection": 8,
                                          "random sampling": 9}
 
-            # Timeseries Index Range None or 1 to 365
-            timeseries_index_range_list = ["None"] + list(range(1, 366))
+            # Timeseries Index Range None or 1 to 8760
+            timeseries_index_range_list = ["None"] + list(range(1, 8761))
 
             # Dict of choosable clustering crtieria matching the streamlit \
             # input index for selectbox's preselections
