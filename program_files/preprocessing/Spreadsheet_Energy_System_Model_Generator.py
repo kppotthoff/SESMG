@@ -122,7 +122,8 @@ def call_district_heating_creation(nodes_data: dict, nodes: list, busd: dict,
 def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
                criterion_switch: bool, xlsx_results: bool,
                console_results: bool, timeseries_prep: list, solver: str,
-               cluster_dh, graph=False, district_heating_path=None) -> None:
+               cluster_dh, graph=False, district_heating_path=None,
+               lp_method: str = "automatic") -> None:
     """
         Main function of the Spreadsheet System Model Generator
 
@@ -160,6 +161,9 @@ def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
         :param district_heating_path: path to the folder where already \
             calculated district heating data is stored
         :type district_heating_path: str['folder']
+        :param lp_method: algorithm gurobi uses for solving the LP \
+            (relaxation), see optimize_model.GUROBI_LP_METHODS
+        :type lp_method: str
     """
     # sets number of threads for numpy
     os.environ['NUMEXPR_NUM_THREADS'] = str(num_threads)
@@ -244,7 +248,7 @@ def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
     # optimizes the energysystem and returns the optimized energy system
     om = optimize_model.least_cost_model(
             energy_system=esys, num_threads=num_threads, nodes_data=nodes_data,
-            busd=busd, solver=solver
+            busd=busd, solver=solver, lp_method=lp_method
     )
     
     # shows and saves results iof the optimized model / postprocessing
@@ -268,7 +272,7 @@ def sesmg_main_including_premodel(
         console_results: bool, timeseries_prep: list, solver: str,
         cluster_dh, pre_model_timeseries_prep: list,
         investment_boundaries: bool, investment_boundary_factor: int,
-        district_heating_path=None) -> None:
+        district_heating_path=None, lp_method: str = "automatic") -> None:
     """
          This method solves the specified model definition file is
          solved twice. First with the pre-model time series preparatory
@@ -325,6 +329,9 @@ def sesmg_main_including_premodel(
         :param district_heating_path: path to the folder where already \
             calculated district heating data is stored
         :type district_heating_path: str['folder']
+        :param lp_method: algorithm gurobi uses for solving the LP \
+            (relaxation), see optimize_model.GUROBI_LP_METHODS
+        :type lp_method: str
     """
     # Create Sub-Folders in the results-repository
     os.mkdir(result_path + str('/pre_model'))
@@ -346,7 +353,8 @@ def sesmg_main_including_premodel(
             console_results=console_results,
             solver=solver,
             district_heating_path=district_heating_path,
-            cluster_dh=cluster_dh)
+            cluster_dh=cluster_dh,
+            lp_method=lp_method)
     
     # create updated model definition for main-modeling run
     logging.info('UPDATING DATA BASED ON PRE-MODEL RESULTS')
@@ -372,4 +380,5 @@ def sesmg_main_including_premodel(
             console_results=console_results,
             solver=solver,
             district_heating_path=district_heating_path,
-            cluster_dh=cluster_dh)
+            cluster_dh=cluster_dh,
+            lp_method=lp_method)

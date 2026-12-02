@@ -217,7 +217,8 @@ def run_SESMG(GUI_main_dict: dict,
             console_results=GUI_main_dict["input_console_results"],
             solver=GUI_main_dict["input_solver"],
             district_heating_path=GUI_main_dict["input_dh_folder"],
-            cluster_dh=GUI_main_dict["input_cluster_dh"])
+            cluster_dh=GUI_main_dict["input_cluster_dh"],
+            lp_method=GUI_main_dict.get("input_lp_method", "automatic"))
 
     # If pre-modeling is activated a second run will be carried out
     else:
@@ -250,7 +251,8 @@ def run_SESMG(GUI_main_dict: dict,
             pre_model_timeseries_prep=premodel_timeseries_prep,
             investment_boundaries=GUI_main_dict["input_premodeling_invest_boundaries"],
             investment_boundary_factor=GUI_main_dict["input_premodeling_tightening_factor"],
-            graph=False)
+            graph=False,
+            lp_method=GUI_main_dict.get("input_lp_method", "automatic"))
 
 
 def read_markdown_document(document_path: str, folder_path: str,
