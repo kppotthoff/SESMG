@@ -536,12 +536,12 @@ def check_for_dependencies(solver: str):
         else:
             # 'where' command to find the path(s) to the Gurobi solver
             # executable.
-            gurobi_path_list = os.popen('where gurobi').read()
+            gurobi_path_list = os.popen('where gurobi_cl').read()
             gurobi_path_list = gurobi_path_list.split('\n')
             # Iterate through the list of paths to find the first valid one.
             gurobi_path_str = identify_win_solver_path(gurobi_path_list)
             # remove unused path elements
-            gurobi_path_str = gurobi_path_str[:-8]
+            gurobi_path_str = gurobi_path_str[:-10]
             gurobi_bool = True
         # Append the Gurobi solver path to the system's PATH environment.
         os.environ["PATH"] += os.pathsep + gurobi_path_str
