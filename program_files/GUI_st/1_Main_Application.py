@@ -21,6 +21,7 @@ sys.path.append(str(os.path.dirname(os.path.dirname(os.path.dirname(
 
 import program_files.GUI_st.GUI_st_global_functions as GUI_functions
 from program_files.preprocessing.pareto_optimization import run_pareto
+from program_files.processing.optimize_model import GUROBI_LP_METHODS
 
 # settings the initial streamlit page settings
 GUI_functions.st_settings_global()
@@ -499,6 +500,19 @@ def main_input_sidebar() -> st.runtime.uploaded_file_manager.UploadedFile:
             # input index
             GUI_main_dict["input_solver_index"] = \
                 input_solver_dict[GUI_main_dict["input_solver"]]
+
+            # choosing the algorithm gurobi uses for solving the LP
+            # (relaxation); the cached value is the position in the list
+            input_lp_method_list = list(GUROBI_LP_METHODS.keys())
+            GUI_main_dict["input_lp_method"] = st.selectbox(
+                label="Gurobi LP method",
+                options=input_lp_method_list,
+                index=settings_cache_dict_reload.get(
+                    "input_lp_method_index", 0),
+                help=GUI_helper["main_sb_lp_method"])
+
+            GUI_main_dict["input_lp_method_index"] = \
+                input_lp_method_list.index(GUI_main_dict["input_lp_method"])
 
         # create tab 2 for postprocessing
         with tab_bar[2]:

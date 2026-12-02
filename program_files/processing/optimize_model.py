@@ -8,6 +8,14 @@ import pandas
 from oemof import solph
 from memory_profiler import memory_usage
 
+# Gurobi "Method" parameter: algorithm used to solve the LP (relaxation)
+GUROBI_LP_METHODS = {"automatic": -1,
+                     "primal simplex": 0,
+                     "dual simplex": 1,
+                     "barrier": 2,
+                     "concurrent": 3,
+                     "deterministic concurrent": 4}
+
 
 def constraint_optimization_against_two_values(
     om: solph.Model, limit: float, storages=False
@@ -330,7 +338,8 @@ def constraint_optimization_of_criterion_adherence_to_a_minval(
 
 
 def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
-                     nodes_data: dict, busd: dict, solver: str) -> solph.Model:
+                     nodes_data: dict, busd: dict, solver: str,
+                     lp_method: str = "automatic") -> solph.Model:
     """
         Solves a given energy system for least costs and returns the
         optimized energy system.
@@ -348,6 +357,10 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
         :type busd: dict
         :param solver: str holding the user chosen solver label
         :type solver: str
+        :param lp_method: algorithm gurobi uses for solving the LP \
+            (relaxation), one of the keys of GUROBI_LP_METHODS; \
+            ignored for other solvers
+        :type lp_method: str
 
         :return: - **om** (oemof.solph.Model) - solved oemof model
     """
@@ -413,7 +426,9 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
 
     # solving the linear problem using the given solver
     if solver == 'gurobi':
-        om.solve(solver=solver, cmdline_options={"threads": num_threads})
+        om.solve(solver=solver,
+                 cmdline_options={"threads": num_threads,
+                                  "method": GUROBI_LP_METHODS[lp_method]})
     else:
         om.solve(solver=solver)
     logging.info("\t Memory Usage during processing: "

@@ -3,6 +3,7 @@
     "main_fu_model_definition": "Insert your model definition which you want to run. Make sure to upload the file again after you made changes in the .xlsx sheet.",
     "main_sl_number_threats": "Number of threads to use for the model run on your machine. You should make sure that the chosen solver supports enough threats (cbc: max. 1 (if no parallelized version), gurobi: max. 8).",
     "main_sb_solver": "Choose a of the supported solver. Make sure that the solver is installed and configurated on your machine. We recommend using the gurobi solver if you can use an academic licence.",
+    "main_sb_lp_method": "Only used with the gurobi solver. Algorithm gurobi uses to solve the LP (relaxation), corresponds to gurobi's 'Method' parameter. 'automatic' lets gurobi decide. For large models 'barrier' is often the fastest.",
     "main_dd_timeser_algorithm": "Indication of the simplification algorithm to be applied. Detailed information is given in the documentation.",
     "main_dd_timeser_cluster_index": "Algorithm specific configuration. Detailed information is given in the documentation.",
     "main_dd_timeser_cluster_criterion": "Criterion according to which cluster algorithms are applied. Detailed information is given in the documentation.",
