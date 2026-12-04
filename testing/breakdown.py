@@ -230,7 +230,7 @@ def build_energy_system(model_definition_file: str, result_path: str, num_thread
     return esys, nodes_data, busd, variable_cost_factor, time_increment
 
 def build_model(energy_system: solph.EnergySystem, 
-                     nodes_data: dict, busd: dict,) -> solph.Model:
+                     nodes_data: dict, busd: dict) -> solph.Model:
     """
         Solves a given energy system for least costs and returns the
         optimized energy system.
@@ -316,7 +316,7 @@ def build_model(energy_system: solph.EnergySystem,
 
 
 
-def solve_model(om, solver, num_threads, lp_method ="automatic"):
+def solve_model(om, solver, num_threads,logfile_path , lp_method ="automatic"):
     logging.info("\t " + 56 * "*")
     logging.info("\t " + "Starting Optimization with " + solver + "-Solver")
 
@@ -331,7 +331,8 @@ def solve_model(om, solver, num_threads, lp_method ="automatic"):
     if solver == 'gurobi':
         om.solve(solver=solver,
                  cmdline_options={"threads": num_threads,
-                                  "method": GUROBI_LP_METHODS[lp_method]})
+                                  "method": GUROBI_LP_METHODS[lp_method],
+                                  "LogFile": logfile_path})
     else:
         om.solve(solver=solver)
     logging.info("\t Memory Usage during processing: "
