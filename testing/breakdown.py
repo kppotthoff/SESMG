@@ -316,7 +316,7 @@ def build_model(energy_system: solph.EnergySystem,
 
 
 
-def solve_model(om, solver, num_threads,logfile_path , lp_method ="automatic"):
+def solve_model(om, solver, num_threads, logfile_path = None , lp_method ="automatic"):
     logging.info("\t " + 56 * "*")
     logging.info("\t " + "Starting Optimization with " + solver + "-Solver")
 
