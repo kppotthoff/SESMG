@@ -32,6 +32,7 @@
     "input_solver_index": 0,
     "input_lp_method": "automatic",
     "input_lp_method_index": 0,
+    "input_crossover": true,
     "input_xlsx_results": false,
     "input_console_results": false
 }

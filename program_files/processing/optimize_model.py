@@ -339,7 +339,8 @@ def constraint_optimization_of_criterion_adherence_to_a_minval(
 
 def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
                      nodes_data: dict, busd: dict, solver: str,
-                     lp_method: str = "automatic") -> solph.Model:
+                     lp_method: str = "automatic",
+                     crossover: bool = True) -> solph.Model:
     """
         Solves a given energy system for least costs and returns the
         optimized energy system.
@@ -361,6 +362,10 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
             (relaxation), one of the keys of GUROBI_LP_METHODS; \
             ignored for other solvers
         :type lp_method: str
+        :param crossover: whether gurobi runs crossover after the \
+            barrier algorithm (True: gurobi decides, False: crossover \
+            disabled); ignored for other solvers
+        :type crossover: bool
 
         :return: - **om** (oemof.solph.Model) - solved oemof model
     """
@@ -428,7 +433,9 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
     if solver == 'gurobi':
         om.solve(solver=solver,
                  cmdline_options={"threads": num_threads,
-                                  "method": GUROBI_LP_METHODS[lp_method]})
+                                  "method": GUROBI_LP_METHODS[lp_method],
+                                  # -1: automatic (gurobi default), 0: off
+                                  "crossover": -1 if crossover else 0})
     else:
         om.solve(solver=solver)
     logging.info("\t Memory Usage during processing: "

@@ -514,6 +514,13 @@ def main_input_sidebar() -> st.runtime.uploaded_file_manager.UploadedFile:
             GUI_main_dict["input_lp_method_index"] = \
                 input_lp_method_list.index(GUI_main_dict["input_lp_method"])
 
+            # switching gurobi's crossover after the barrier algorithm
+            # on (gurobi decides) or off
+            GUI_main_dict["input_crossover"] = st.checkbox(
+                label="Gurobi crossover",
+                value=settings_cache_dict_reload.get("input_crossover", True),
+                help=GUI_helper["main_cb_crossover"])
+
         # create tab 2 for postprocessing
         with tab_bar[2]:
             # Input Postprocessing Parameters
