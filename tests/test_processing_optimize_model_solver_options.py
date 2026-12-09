@@ -1,7 +1,11 @@
+import pandas
 import pytest
+from oemof import solph
+from pyomo.opt import SolverFactory
 
 from program_files.processing.optimize_model import (
-    DEFAULT_SOLVER_OPTIONS, LP_METHODS, build_solver_options)
+    DEFAULT_SOLVER_OPTIONS, HIGHS_LP_METHODS, LP_METHODS, SOLVER_IO,
+    build_solver_options)
 
 
 def test_gurobi_defaults():
@@ -45,3 +49,58 @@ def test_defaults_are_not_changed():
     defaults = dict(DEFAULT_SOLVER_OPTIONS)
     build_solver_options("gurobi", 1, {"crossover": False})
     assert DEFAULT_SOLVER_OPTIONS == defaults
+
+
+def test_highs_defaults():
+    assert build_solver_options("highs", 4) == {
+        "threads": 4, "solver": "choose", "run_crossover": "on"}
+
+
+def test_highs_barrier_without_crossover():
+    options = build_solver_options(
+        "highs", 2, {"lp_method": "barrier", "crossover": False})
+    assert options == {"threads": 2, "solver": "ipm", "run_crossover": "off"}
+
+
+def test_highs_simplex_strategies():
+    assert build_solver_options(
+        "highs", 1, {"lp_method": "primal simplex"})["simplex_strategy"] == 4
+    assert build_solver_options(
+        "highs", 1, {"lp_method": "dual simplex"})["simplex_strategy"] == 1
+
+
+@pytest.mark.parametrize("lp_method",
+                         [m for m in LP_METHODS if m not in HIGHS_LP_METHODS])
+def test_highs_unsupported_lp_method_raises(lp_method):
+    with pytest.raises(ValueError, match="not supported by the highs"):
+        build_solver_options("highs", 1, {"lp_method": lp_method})
+
+
+@pytest.mark.skipif(not SolverFactory("highs").available(exception_flag=False),
+                    reason="HiGHS (highspy) is not installed")
+@pytest.mark.parametrize("lp_method", list(HIGHS_LP_METHODS))
+def test_highs_solves_oemof_model(lp_method):
+    # small investment model: the demand of 6 has to be covered by a
+    # source whose capacity (ep_costs 1) is sized for the peak of 3
+    # (4 time points without inferred last interval = 3 time steps)
+    timeindex = pandas.date_range("2020-01-01", periods=4, freq="h")
+    energy_system = solph.EnergySystem(timeindex=timeindex,
+                                       infer_last_interval=False)
+    bus = solph.buses.Bus(label="bus")
+    energy_system.add(bus)
+    energy_system.add(solph.components.Source(
+        label="source", outputs={bus: solph.flows.Flow(
+            variable_costs=2,
+            nominal_value=solph.Investment(ep_costs=1))}))
+    energy_system.add(solph.components.Sink(
+        label="demand", inputs={bus: solph.flows.Flow(
+            fix=[1, 2, 3], nominal_value=1)}))
+    om = solph.Model(energy_system)
+
+    om.solve(solver="highs", solver_io=SOLVER_IO["highs"],
+             cmdline_options=build_solver_options(
+                 "highs", 1, {"lp_method": lp_method, "crossover": False}))
+
+    assert om.objective() == pytest.approx(2 * 6 + 3)
+    results = solph.processing.results(om)
+    assert results[(om.es.groups["source"], bus)]["scalars"]["invest"]         == pytest.approx(3)

@@ -25,3 +25,4 @@ pyside6
 CoolProp==6.5.0
 nrel-pysam==7.1.0
 gurobipy
+highspy

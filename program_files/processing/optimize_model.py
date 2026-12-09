@@ -59,10 +59,57 @@ def gurobi_solver_options(num_threads: int, options: dict) -> dict:
             "crossover": -1 if options["crossover"] else 0}
 
 
+# HiGHS "solver" and "simplex_strategy" parameters for each of the
+# LP_METHODS supported by HiGHS (None: the HiGHS default is kept).
+# HiGHS has no concurrent optimizer.
+HIGHS_LP_METHODS = {"automatic": ("choose", None),
+                    "primal simplex": ("simplex", 4),
+                    "dual simplex": ("simplex", 1),
+                    "barrier": ("ipm", None)}
+
+
+def highs_solver_options(num_threads: int, options: dict) -> dict:
+    """
+        Translates the solver independent options into HiGHS
+        parameters.
+
+        :param num_threads: number of threads HiGHS is allowed to use
+        :type num_threads: int
+        :param options: complete solver independent options, see \
+            DEFAULT_SOLVER_OPTIONS
+        :type options: dict
+
+        :raise: - **ValueError** - if HiGHS does not support the \
+            chosen LP method
+
+        :return: - **cmdline_options** (dict) - HiGHS parameters
+    """
+    if options["lp_method"] not in HIGHS_LP_METHODS:
+        raise ValueError("LP method '" + options["lp_method"]
+                         + "' is not supported by the highs-Solver. "
+                         + "Supported LP methods: "
+                         + ", ".join(HIGHS_LP_METHODS))
+    lp_solver, simplex_strategy = HIGHS_LP_METHODS[options["lp_method"]]
+    cmdline_options = {"threads": num_threads,
+                       "solver": lp_solver,
+                       # "on": HiGHS default, "off": no crossover
+                       "run_crossover": "on" if options["crossover"]
+                       else "off"}
+    if simplex_strategy is not None:
+        cmdline_options["simplex_strategy"] = simplex_strategy
+    return cmdline_options
+
+
 # Translator function for every solver which supports the solver
 # independent options. Solvers without an entry are called without
 # options.
-SOLVER_OPTION_TRANSLATORS = {"gurobi": gurobi_solver_options}
+SOLVER_OPTION_TRANSLATORS = {"gurobi": gurobi_solver_options,
+                             "highs": highs_solver_options}
+
+# Pyomo solver interface ("solver_io") for every solver which is not
+# called via an lp file. HiGHS is used via its python interface
+# (highspy), which does not accept a solver_io.
+SOLVER_IO = {"highs": None}
 
 
 def build_solver_options(solver: str, num_threads: int,
@@ -81,7 +128,8 @@ def build_solver_options(solver: str, num_threads: int,
             DEFAULT_SOLVER_OPTIONS; missing options get their default
         :type solver_options: dict or None
 
-        :raise: - **ValueError** - if an option or LP method is unknown
+        :raise: - **ValueError** - if an option or LP method is \
+            unknown or the LP method is not supported by the solver
 
         :return: - **cmdline_options** (dict) - solver specific \
             parameters which are passed to oemof's solve method
@@ -519,7 +567,8 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
     logging.info("\t " + "Starting Optimization with " + solver + "-Solver")
 
     # solving the linear problem using the given solver
-    om.solve(solver=solver, cmdline_options=cmdline_options)
+    om.solve(solver=solver, solver_io=SOLVER_IO.get(solver, "lp"),
+             cmdline_options=cmdline_options)
     logging.info("\t Memory Usage during processing: "
                  + str(memory_usage()[0]))
     return om
