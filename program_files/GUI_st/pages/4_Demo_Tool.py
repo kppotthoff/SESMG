@@ -212,7 +212,7 @@ def dt_input_sidebar() -> dict:
             # selectbox to choose solver
             input_values_dict["solver_select"] = st.selectbox(
                 label="Optimization Solver",
-                options=("cbc", "gurobi"),
+                options=("cbc", "gurobi", "highs"),
                 help=get_help("solver_select"))
             
             # create slider to choose the optimization criterion
@@ -313,7 +313,7 @@ def dt_input_sidebar() -> dict:
             # selectbox to choose solver
             input_values_dict["solver_select"] = st.selectbox(
                 label="Optimization Solver",
-                options=("cbc", "gurobi"),
+                options=("cbc", "gurobi", "highs"),
                 help=get_help("solver_select"))
             
             # create slider to choose the optimization criterion

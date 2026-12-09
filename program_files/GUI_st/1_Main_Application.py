@@ -488,7 +488,8 @@ def main_input_sidebar() -> st.runtime.uploaded_file_manager.UploadedFile:
             # Dict of choosable solvers the streamlit input index for
             # selectbox preselections
             input_solver_dict = {"cbc": 0,
-                                 "gurobi": 1}
+                                 "gurobi": 1,
+                                 "highs": 2}
             # chosing the solver in an select box
             GUI_main_dict["input_solver"] = st.selectbox(
                 label="Optimization Solver",

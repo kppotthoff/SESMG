@@ -447,7 +447,7 @@ def identify_win_solver_path(path_list: list) -> str:
 
 def check_for_dependencies(solver: str):
     """
-        Checks rather Graphviz, CBC or gurobi are installed.
+        Checks rather Graphviz, CBC, gurobi or HiGHS are installed.
 
         :param solver: name of the solver chosen in the GUI sidebar
         :type solver: str
@@ -484,6 +484,7 @@ def check_for_dependencies(solver: str):
     # Check if a solver is installed
     cbc_bool = False
     gurobi_bool = False
+    highs_bool = False
 
     # Check if the selected solver is "cbc"
     if solver == "cbc":
@@ -562,10 +563,23 @@ def check_for_dependencies(solver: str):
         # Append the Gurobi solver path to the system's PATH environment.
         os.environ["PATH"] += os.pathsep + gurobi_path_str
 
-    if not (cbc_bool or gurobi_bool):
+    # check if solver is highs
+    elif solver == "highs":
+        # HiGHS is called via its python package highspy, so no
+        # executable has to be found. Pyomo checks if highspy is
+        # installed and if its highs interface is available.
+        from pyomo.opt import SolverFactory
+        highs_bool = SolverFactory("highs").available(exception_flag=False)
+        if not highs_bool:
+            raise ImportError("The HiGHS solver is not available. Make sure "
+                              "that the python package highspy is "
+                              "installed (pip install highspy) and that "
+                              "pyomo is up to date.")
+
+    if not (cbc_bool or gurobi_bool or highs_bool):
         raise ImportError("The selected solver can not be found on your \
                           device. Make sure that it is installed correctly. \
-                          We recommend using CBC or gurobi. Check our \
+                          We recommend using CBC, HiGHS or gurobi. Check our \
                           documentation for more information. If you want \
                           to use another solver please open an issue on \
                           GitHub.")
