@@ -164,7 +164,8 @@ def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
         :param lp_method: algorithm gurobi uses for solving the LP \
             (relaxation), see optimize_model.GUROBI_LP_METHODS
         :type lp_method: str
-        :param crossover: whether gurobi runs crossover after the \n            barrier algorithm (False disables it)
+        :param crossover: whether gurobi runs crossover after the \
+            barrier algorithm (False disables it)
         :type crossover: bool
     """
     # sets number of threads for numpy
@@ -336,7 +337,8 @@ def sesmg_main_including_premodel(
         :param lp_method: algorithm gurobi uses for solving the LP \
             (relaxation), see optimize_model.GUROBI_LP_METHODS
         :type lp_method: str
-        :param crossover: whether gurobi runs crossover after the \n            barrier algorithm (False disables it)
+        :param crossover: whether gurobi runs crossover after the \
+            barrier algorithm (False disables it)
         :type crossover: bool
     """
     # Create Sub-Folders in the results-repository
