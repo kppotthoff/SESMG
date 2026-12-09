@@ -97,9 +97,11 @@ gurobi-solver is described in detail `here <https://www.gurobi.com/documentation
 (The SESMG is not compatible with the latest version of Gurobi 13.0, due to a change in this version's installation process. You will need to install an older version of Gurobi, e.g. version 12.0.)
 
 The open-source HiGHS-solver may be used as a further **alternative**. It is
-installed automatically as the python package highspy together with the
+installed automatically as the python package highspy[extras] together with the
 SESMG (see requirements.txt), so no separate installation is necessary. HiGHS
-is usually considerably faster than CBC for large linear models.
+is usually considerably faster than CBC for large linear models. The extras
+add HiPO, the parallel interior point solver of HiGHS, which is used for
+the barrier method.
 
 5. Installing the SESMG
 Execute the windows_installation.cmd and add your Python version (this may take
@@ -203,9 +205,11 @@ especially for those containing binary decisions. The installation procedure of
 the gurobi-solver is described in detail `here <https://www.gurobi.com/documentation/quickstart.html>`_.
 
 The open-source HiGHS-solver may be used as a further **alternative**. It is
-installed automatically as the python package highspy together with the
+installed automatically as the python package highspy[extras] together with the
 SESMG (see requirements.txt), so no separate installation is necessary. HiGHS
-is usually considerably faster than CBC for large linear models.
+is usually considerably faster than CBC for large linear models. The extras
+add HiPO, the parallel interior point solver of HiGHS, which is used for
+the barrier method.
 
 7. Installing the SESMG
 Execute the "Linux_installation.sh" file. By first navigating to the path of
@@ -399,9 +403,11 @@ gdal (Windows, only)
     the gurobi-solver is described in detail `here <https://www.gurobi.com/documentation/quickstart.html>`_.
 
     The open-source HiGHS-solver may be used as a further **alternative**. It is
-    installed automatically as the python package highspy together with the
+    installed automatically as the python package highspy[extras] together with the
     SESMG (see requirements.txt), so no separate installation is necessary. HiGHS
-    is usually considerably faster than CBC for large linear models.
+    is usually considerably faster than CBC for large linear models. The extras
+    add HiPO, the parallel interior point solver of HiGHS, which is used for
+    the barrier method.
 
 4. Use ``pip install -r requirements.txt`` to install the required sub-packages
 in the virtual environment

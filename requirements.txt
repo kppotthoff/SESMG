@@ -1,6 +1,6 @@
 setuptools>70.0.0
 numpy<2.0
-Pyarrow==17.0
+Pyarrow==21.0.0
 streamlit==1.36.0
 xlsxwriter==3.2.0
 oemof.solph==0.5.2
@@ -25,4 +25,4 @@ pyside6
 CoolProp==6.5.0
 nrel-pysam==7.1.0
 gurobipy
-highspy
+highspy[extras]
