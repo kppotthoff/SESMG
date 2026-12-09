@@ -123,7 +123,7 @@ def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
                criterion_switch: bool, xlsx_results: bool,
                console_results: bool, timeseries_prep: list, solver: str,
                cluster_dh, graph=False, district_heating_path=None,
-               lp_method: str = "automatic", crossover: bool = True) -> None:
+               solver_options=None) -> None:
     """
         Main function of the Spreadsheet System Model Generator
 
@@ -161,12 +161,10 @@ def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
         :param district_heating_path: path to the folder where already \
             calculated district heating data is stored
         :type district_heating_path: str['folder']
-        :param lp_method: algorithm gurobi uses for solving the LP \
-            (relaxation), see optimize_model.GUROBI_LP_METHODS
-        :type lp_method: str
-        :param crossover: whether gurobi runs crossover after the \
-            barrier algorithm (False disables it)
-        :type crossover: bool
+        :param solver_options: solver independent options (e.g. LP \
+            method, crossover), see \
+            optimize_model.DEFAULT_SOLVER_OPTIONS; None uses the defaults
+        :type solver_options: dict or None
     """
     # sets number of threads for numpy
     os.environ['NUMEXPR_NUM_THREADS'] = str(num_threads)
@@ -251,8 +249,7 @@ def sesmg_main(model_definition_file: str, result_path: str, num_threads: int,
     # optimizes the energysystem and returns the optimized energy system
     om = optimize_model.least_cost_model(
             energy_system=esys, num_threads=num_threads, nodes_data=nodes_data,
-            busd=busd, solver=solver, lp_method=lp_method,
-            crossover=crossover
+            busd=busd, solver=solver, solver_options=solver_options
     )
     
     # shows and saves results iof the optimized model / postprocessing
@@ -276,8 +273,7 @@ def sesmg_main_including_premodel(
         console_results: bool, timeseries_prep: list, solver: str,
         cluster_dh, pre_model_timeseries_prep: list,
         investment_boundaries: bool, investment_boundary_factor: int,
-        district_heating_path=None, lp_method: str = "automatic",
-        crossover: bool = True) -> None:
+        district_heating_path=None, solver_options=None) -> None:
     """
          This method solves the specified model definition file is
          solved twice. First with the pre-model time series preparatory
@@ -334,12 +330,10 @@ def sesmg_main_including_premodel(
         :param district_heating_path: path to the folder where already \
             calculated district heating data is stored
         :type district_heating_path: str['folder']
-        :param lp_method: algorithm gurobi uses for solving the LP \
-            (relaxation), see optimize_model.GUROBI_LP_METHODS
-        :type lp_method: str
-        :param crossover: whether gurobi runs crossover after the \
-            barrier algorithm (False disables it)
-        :type crossover: bool
+        :param solver_options: solver independent options (e.g. LP \
+            method, crossover), see \
+            optimize_model.DEFAULT_SOLVER_OPTIONS; None uses the defaults
+        :type solver_options: dict or None
     """
     # Create Sub-Folders in the results-repository
     os.mkdir(result_path + str('/pre_model'))
@@ -362,8 +356,7 @@ def sesmg_main_including_premodel(
             solver=solver,
             district_heating_path=district_heating_path,
             cluster_dh=cluster_dh,
-            lp_method=lp_method,
-            crossover=crossover)
+            solver_options=solver_options)
     
     # create updated model definition for main-modeling run
     logging.info('UPDATING DATA BASED ON PRE-MODEL RESULTS')
@@ -390,5 +383,4 @@ def sesmg_main_including_premodel(
             solver=solver,
             district_heating_path=district_heating_path,
             cluster_dh=cluster_dh,
-            lp_method=lp_method,
-            crossover=crossover)
+            solver_options=solver_options)

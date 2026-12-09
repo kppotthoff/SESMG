@@ -4,17 +4,107 @@
 """
 
 # -*- coding: utf-8 -*-
+import logging
+
 import pandas
 from oemof import solph
 from memory_profiler import memory_usage
 
-# Gurobi "Method" parameter: algorithm used to solve the LP (relaxation)
+# Solver independent LP methods which can be chosen in the GUI. Each
+# solver translates them into its own parameters (see
+# SOLVER_OPTION_TRANSLATORS); a solver may not support all of them.
+LP_METHODS = ["automatic",
+              "primal simplex",
+              "dual simplex",
+              "barrier",
+              "concurrent",
+              "deterministic concurrent"]
+
+# Solver independent options and their defaults. A new option is added
+# here and translated in the translator function of every solver that
+# supports it.
+DEFAULT_SOLVER_OPTIONS = {
+    # algorithm used to solve the LP (relaxation), one of LP_METHODS
+    "lp_method": "automatic",
+    # True: the solver decides whether crossover runs after the barrier
+    # algorithm, False: crossover is disabled
+    "crossover": True,
+}
+
+# Gurobi "Method" parameter for each of the LP_METHODS
 GUROBI_LP_METHODS = {"automatic": -1,
                      "primal simplex": 0,
                      "dual simplex": 1,
                      "barrier": 2,
                      "concurrent": 3,
                      "deterministic concurrent": 4}
+
+
+def gurobi_solver_options(num_threads: int, options: dict) -> dict:
+    """
+        Translates the solver independent options into gurobi
+        parameters.
+
+        :param num_threads: number of threads gurobi is allowed to use
+        :type num_threads: int
+        :param options: complete solver independent options, see \
+            DEFAULT_SOLVER_OPTIONS
+        :type options: dict
+
+        :return: - **cmdline_options** (dict) - gurobi parameters
+    """
+    return {"threads": num_threads,
+            "method": GUROBI_LP_METHODS[options["lp_method"]],
+            # -1: automatic (gurobi default), 0: off
+            "crossover": -1 if options["crossover"] else 0}
+
+
+# Translator function for every solver which supports the solver
+# independent options. Solvers without an entry are called without
+# options.
+SOLVER_OPTION_TRANSLATORS = {"gurobi": gurobi_solver_options}
+
+
+def build_solver_options(solver: str, num_threads: int,
+                         solver_options=None) -> dict:
+    """
+        Completes the given solver independent options with the
+        defaults, checks them and translates them into the parameters
+        of the chosen solver.
+
+        :param solver: str holding the user chosen solver label
+        :type solver: str
+        :param num_threads: number of threads the solver is allowed to \
+            use
+        :type num_threads: int
+        :param solver_options: solver independent options, see \
+            DEFAULT_SOLVER_OPTIONS; missing options get their default
+        :type solver_options: dict or None
+
+        :raise: - **ValueError** - if an option or LP method is unknown
+
+        :return: - **cmdline_options** (dict) - solver specific \
+            parameters which are passed to oemof's solve method
+    """
+    options = dict(DEFAULT_SOLVER_OPTIONS)
+    if solver_options:
+        unknown = set(solver_options) - set(DEFAULT_SOLVER_OPTIONS)
+        if unknown:
+            raise ValueError("Unknown solver options: "
+                             + ", ".join(sorted(unknown)))
+        options.update(solver_options)
+
+    if options["lp_method"] not in LP_METHODS:
+        raise ValueError("Unknown LP method: " + str(options["lp_method"]))
+
+    translator = SOLVER_OPTION_TRANSLATORS.get(solver)
+    if translator is None:
+        if options != DEFAULT_SOLVER_OPTIONS:
+            logging.warning("\t Solver options are not supported for the "
+                            + solver + "-Solver and will be ignored.")
+        return {}
+
+    return translator(num_threads, options)
 
 
 def constraint_optimization_against_two_values(
@@ -339,8 +429,7 @@ def constraint_optimization_of_criterion_adherence_to_a_minval(
 
 def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
                      nodes_data: dict, busd: dict, solver: str,
-                     lp_method: str = "automatic",
-                     crossover: bool = True) -> solph.Model:
+                     solver_options=None) -> solph.Model:
     """
         Solves a given energy system for least costs and returns the
         optimized energy system.
@@ -358,18 +447,18 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
         :type busd: dict
         :param solver: str holding the user chosen solver label
         :type solver: str
-        :param lp_method: algorithm gurobi uses for solving the LP \
-            (relaxation), one of the keys of GUROBI_LP_METHODS; \
-            ignored for other solvers
-        :type lp_method: str
-        :param crossover: whether gurobi runs crossover after the \
-            barrier algorithm (True: gurobi decides, False: crossover \
-            disabled); ignored for other solvers
-        :type crossover: bool
+        :param solver_options: solver independent options (e.g. LP \
+            method, crossover), see DEFAULT_SOLVER_OPTIONS; None uses \
+            the defaults
+        :type solver_options: dict or None
 
         :return: - **om** (oemof.solph.Model) - solved oemof model
     """
-    import logging
+    # translate the solver options first, so that invalid options are
+    # reported before the time consuming model creation
+    cmdline_options = build_solver_options(
+        solver=solver, num_threads=num_threads,
+        solver_options=solver_options)
 
     # add nodes and flows to energy system
     logging.info("\t " + 56 * "*")
@@ -430,14 +519,7 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
     logging.info("\t " + "Starting Optimization with " + solver + "-Solver")
 
     # solving the linear problem using the given solver
-    if solver == 'gurobi':
-        om.solve(solver=solver,
-                 cmdline_options={"threads": num_threads,
-                                  "method": GUROBI_LP_METHODS[lp_method],
-                                  # -1: automatic (gurobi default), 0: off
-                                  "crossover": -1 if crossover else 0})
-    else:
-        om.solve(solver=solver)
+    om.solve(solver=solver, cmdline_options=cmdline_options)
     logging.info("\t Memory Usage during processing: "
                  + str(memory_usage()[0]))
     return om
