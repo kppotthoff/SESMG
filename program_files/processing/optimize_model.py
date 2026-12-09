@@ -5,6 +5,7 @@
 
 # -*- coding: utf-8 -*-
 import logging
+import time
 
 import pandas
 from oemof import solph
@@ -110,6 +111,10 @@ SOLVER_OPTION_TRANSLATORS = {"gurobi": gurobi_solver_options,
 # called via an lp file. HiGHS is used via its python interface
 # (highspy), which does not accept a solver_io.
 SOLVER_IO = {"highs": None}
+
+# Additional keyword arguments for pyomo's solve method. HiGHS' python
+# interface prints no solver log unless tee is set.
+SOLVE_KWARGS = {"highs": {"tee": True}}
 
 
 def build_solver_options(solver: str, num_threads: int,
@@ -475,6 +480,30 @@ def constraint_optimization_of_criterion_adherence_to_a_minval(
     return om
 
 
+def log_solve_time(om: solph.Model, solver: str, total_time: float) -> None:
+    """
+        Logs how long solving the model took. If the solver interface
+        reports the solver's own run time (e.g. HiGHS), it is logged
+        separately from the time pyomo needed to pass the model to the
+        solver and to load the solution.
+
+        :param om: solved oemof model
+        :type om: solph.Model
+        :param solver: name of the solver used
+        :type solver: str
+        :param total_time: wall time of the solve call in seconds
+        :type total_time: float
+    """
+    logging.info("\t Total solve time: {:.1f} s".format(total_time))
+    timing_info = getattr(om.solver_results, "timing_info", None) or {}
+    solver_time = timing_info.get(solver + "_time")
+    if solver_time is not None:
+        logging.info("\t " + solver + " run time: {:.1f} s".format(
+            solver_time))
+        logging.info("\t Model transfer and solution loading: {:.1f} s"
+                     .format(total_time - solver_time))
+
+
 def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
                      nodes_data: dict, busd: dict, solver: str,
                      solver_options=None) -> solph.Model:
@@ -567,8 +596,12 @@ def least_cost_model(energy_system: solph.EnergySystem, num_threads: int,
     logging.info("\t " + "Starting Optimization with " + solver + "-Solver")
 
     # solving the linear problem using the given solver
+    start_time = time.perf_counter()
     om.solve(solver=solver, solver_io=SOLVER_IO.get(solver, "lp"),
+             solve_kwargs=SOLVE_KWARGS.get(solver, {}),
              cmdline_options=cmdline_options)
+    log_solve_time(om=om, solver=solver,
+                   total_time=time.perf_counter() - start_time)
     logging.info("\t Memory Usage during processing: "
                  + str(memory_usage()[0]))
     return om
