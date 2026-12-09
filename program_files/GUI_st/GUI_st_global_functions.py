@@ -13,6 +13,7 @@ import streamlit as st
 
 from program_files.preprocessing.Spreadsheet_Energy_System_Model_Generator \
     import sesmg_main, sesmg_main_including_premodel
+from program_files.processing.optimize_model import DEFAULT_SOLVER_OPTIONS
 
 
 def get_bundle_dir() -> str:
@@ -179,6 +180,23 @@ def create_timeseries_parameter_list(GUI_main_dict: dict,
     return parameter_list + input_value_season
 
 
+def create_solver_options(GUI_main_dict: dict) -> dict:
+    """
+        Collects the solver independent options from the GUI input
+        values. The GUI value of an option is stored under the key
+        "input_<option name>"; options without a GUI value (e.g. from
+        an older GUI cache) keep their default.
+
+        :param GUI_main_dict: global defined dict of GUI input variables
+        :type GUI_main_dict: dict
+
+        :return: - **solver_options** (dict) - solver independent \
+            options, see optimize_model.DEFAULT_SOLVER_OPTIONS
+    """
+    return {option: GUI_main_dict.get("input_" + option, default)
+            for option, default in DEFAULT_SOLVER_OPTIONS.items()}
+
+
 def run_SESMG(GUI_main_dict: dict,
               model_definition: str,
               save_path: str) -> None:
@@ -218,8 +236,7 @@ def run_SESMG(GUI_main_dict: dict,
             solver=GUI_main_dict["input_solver"],
             district_heating_path=GUI_main_dict["input_dh_folder"],
             cluster_dh=GUI_main_dict["input_cluster_dh"],
-            lp_method=GUI_main_dict.get("input_lp_method", "automatic"),
-            crossover=GUI_main_dict.get("input_crossover", True))
+            solver_options=create_solver_options(GUI_main_dict))
 
     # If pre-modeling is activated a second run will be carried out
     else:
@@ -253,8 +270,7 @@ def run_SESMG(GUI_main_dict: dict,
             investment_boundaries=GUI_main_dict["input_premodeling_invest_boundaries"],
             investment_boundary_factor=GUI_main_dict["input_premodeling_tightening_factor"],
             graph=False,
-            lp_method=GUI_main_dict.get("input_lp_method", "automatic"),
-            crossover=GUI_main_dict.get("input_crossover", True))
+            solver_options=create_solver_options(GUI_main_dict))
 
 
 def read_markdown_document(document_path: str, folder_path: str,

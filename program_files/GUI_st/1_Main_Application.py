@@ -21,7 +21,7 @@ sys.path.append(str(os.path.dirname(os.path.dirname(os.path.dirname(
 
 import program_files.GUI_st.GUI_st_global_functions as GUI_functions
 from program_files.preprocessing.pareto_optimization import run_pareto
-from program_files.processing.optimize_model import GUROBI_LP_METHODS
+from program_files.processing.optimize_model import LP_METHODS
 
 # settings the initial streamlit page settings
 GUI_functions.st_settings_global()
@@ -501,11 +501,15 @@ def main_input_sidebar() -> st.runtime.uploaded_file_manager.UploadedFile:
             GUI_main_dict["input_solver_index"] = \
                 input_solver_dict[GUI_main_dict["input_solver"]]
 
-            # choosing the algorithm gurobi uses for solving the LP
+            # solver options: the GUI value of an option of
+            # optimize_model.DEFAULT_SOLVER_OPTIONS has to be stored
+            # under "input_<option name>" (see create_solver_options)
+
+            # choosing the algorithm the solver uses for the LP
             # (relaxation); the cached value is the position in the list
-            input_lp_method_list = list(GUROBI_LP_METHODS.keys())
+            input_lp_method_list = LP_METHODS
             GUI_main_dict["input_lp_method"] = st.selectbox(
-                label="Gurobi LP method",
+                label="LP method",
                 options=input_lp_method_list,
                 index=settings_cache_dict_reload.get(
                     "input_lp_method_index", 0),
@@ -514,10 +518,10 @@ def main_input_sidebar() -> st.runtime.uploaded_file_manager.UploadedFile:
             GUI_main_dict["input_lp_method_index"] = \
                 input_lp_method_list.index(GUI_main_dict["input_lp_method"])
 
-            # switching gurobi's crossover after the barrier algorithm
-            # on (gurobi decides) or off
+            # switching crossover after the barrier algorithm on (the
+            # solver decides) or off
             GUI_main_dict["input_crossover"] = st.checkbox(
-                label="Gurobi crossover",
+                label="Crossover",
                 value=settings_cache_dict_reload.get("input_crossover", True),
                 help=GUI_helper["main_cb_crossover"])
 
